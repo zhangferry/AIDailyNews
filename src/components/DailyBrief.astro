@@ -2,7 +2,8 @@
 import type { CollectionEntry } from "astro:content";
 import type { MarkdownHeading } from "astro";
 import Prose from "./Prose.astro";
-import { USE_VIEW_STATS } from "../config";
+import AdSlot from "./AdSlot.astro";
+import { AD_SLOT_SIDEBAR, USE_VIEW_STATS } from "../config";
 import PostStats from "./PostStats.svelte";
 interface Props {
   post: CollectionEntry<"blog">;
@@ -55,6 +56,7 @@ const title = /^Daily News\s*#/i.test(post.data.title) ? `${dateLabel}简报` : 
           <div class="sidebar-label">本期目录 <span>{String(stories.length).padStart(2, "0")}</span></div>
           <ol>{stories.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
         </nav>}
+        {stories.length > 0 && <AdSlot slot={AD_SLOT_SIDEBAR} sidebar />}
         {post.data.tags.length > 0 && <section class="sidebar-topics"><h2 class="sidebar-label">关注主题</h2><div class="topic-links">{post.data.tags.slice(0, 6).map(tag => <a href={`/tags/${encodeURIComponent(tag)}`}>{tag}</a>)}</div></section>}
         <section class="reading-note"><span class="eyebrow">关于这份简报</span><p>由 RSS 汇集，AI 辅助整理。<br />摘要供快速浏览，完整信息请阅读原文。</p><a href="/rss.xml">通过 RSS 订阅 <span aria-hidden="true">↗</span></a></section>
       </div>

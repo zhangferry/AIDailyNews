@@ -59,6 +59,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .sidebar-label { display: flex; justify-content: space-between; align-items: center; margin: 0 0 18px; font-size: 12px; font-weight: 650; color: var(--ink); }
 .sidebar-label span { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .contents-nav ol { list-style: none; padding: 0; margin: 0; counter-reset: contents; max-height: 48vh; overflow: auto; }
+/* 为广告实际高度和目录标签、分隔留白。过高时整个侧栏随页面滚动，避免遮挡。 */
+.sidebar-sticky.rail-scrolls:has(> .ad-slot) { position: static; }
+.sidebar-sticky:not(.rail-scrolls):has(> .ad-slot) .contents-nav ol {
+  max-height: min(48vh, var(--toc-space, 48vh));
+}
 .contents-nav li { counter-increment: contents; }
 .contents-nav a { display: grid; grid-template-columns: 21px 1fr; gap: 8px; padding: 10px 0; color: var(--secondary); text-decoration: none; font-size: 12px; line-height: 1.85; }
 .contents-nav a::before { content: counter(contents, decimal-leading-zero); font-size: 10px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
