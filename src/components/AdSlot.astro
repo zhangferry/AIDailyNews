@@ -40,7 +40,11 @@ const { slot, label = "广告", sidebar = false } = Astro.props;
             const template = slot.querySelector("template");
             if (!template) return;
             template.replaceWith(template.content);
-            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            try {
+              (window.adsbygoogle = window.adsbygoogle || []).push({});
+            } catch (error) {
+              console.warn("AdSense request failed", error);
+            }
           }
 
           if (!slot.hasAttribute("data-sidebar")) {
@@ -50,7 +54,7 @@ const { slot, label = "广告", sidebar = false } = Astro.props;
 
           const rail = slot.parentElement;
           const desktop = window.matchMedia(
-            "(min-width: 1051px) and (min-height: 680px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse))"
+            "(min-width: 1051px) and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse))"
           );
 
           function fit() {
@@ -100,7 +104,7 @@ const { slot, label = "广告", sidebar = false } = Astro.props;
   .ad-slot[hidden] { display: none; }
 
   :global(.sidebar-sticky) > .ad-slot {
-    max-width: 219px;
+    max-width: 300px;
     margin: 28px auto 0;
     padding: 18px 0 0;
     border-bottom: 0;

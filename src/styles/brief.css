@@ -64,6 +64,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .sidebar-sticky:not(.rail-scrolls):has(> .ad-slot) .contents-nav ol {
   max-height: min(48vh, var(--toc-space, 48vh));
 }
+/* 填充后给广告留出首屏空间，未填充时维持目录原来的高度。 */
+.sidebar-sticky:has(.ad-slot:not([hidden]) ins[data-ad-status="filled"]) .contents-nav ol {
+  max-height: min(30vh, max(180px, var(--toc-space, 48vh)));
+}
 .contents-nav li { counter-increment: contents; }
 .contents-nav a { display: grid; grid-template-columns: 21px 1fr; gap: 8px; padding: 10px 0; color: var(--secondary); text-decoration: none; font-size: 12px; line-height: 1.85; }
 .contents-nav a::before { content: counter(contents, decimal-leading-zero); font-size: 10px; color: var(--muted); padding-top: 2px; font-variant-numeric: tabular-nums; }
@@ -105,7 +109,16 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .section-heading > a { font-size: 12px; color: var(--accent); text-decoration: none; }
 .empty-state { padding: 80px 0; }
 .site-footer { color: var(--muted); }
-@media (min-width: 1500px) { .site-shell { max-width: 1290px; } .brief-layout { gap: 80px; grid-template-columns: minmax(0, 1fr) 260px; } }
+/* 300px 广告 + 左侧 28px 内边距和 1px 分隔线。优先利用宽屏两侧的留白。 */
+@media (min-width: 1200px) {
+  .site-shell:has(.brief) { max-width: 1301px; }
+  .brief-layout { grid-template-columns: minmax(0, 1fr) 329px; gap: clamp(32px, 100vw - 1237px, 64px); }
+}
+@media (min-width: 1500px) {
+  .site-shell { max-width: 1290px; }
+  .site-shell:has(.brief) { max-width: 1359px; }
+  .brief-layout { gap: 80px; }
+}
 @media (max-width: 1050px) { .brand-caption { display: none; } .brief-layout { gap: 36px; grid-template-columns: minmax(0, 1fr) 210px; } .brief-sidebar { padding-left: 22px; } .header-nav { gap: 22px; } }
 @media (max-width: 780px) {
   .site-shell { padding: 0 24px; }

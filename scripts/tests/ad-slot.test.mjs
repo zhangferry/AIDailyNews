@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const component = await readFile(new URL('../../src/components/AdSlot.astro', import.meta.url), 'utf8');
 const [, script] = component.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
 
-function renderPage(desktop) {
+function renderPage(desktop, reject = false) {
   const events = new EventTarget();
   const media = Object.assign(new EventTarget(), { matches: desktop });
   const requests = [];
@@ -18,7 +18,7 @@ function renderPage(desktop) {
   const window = Object.assign(new EventTarget(), {
     innerHeight: 720,
     matchMedia: () => media,
-    adsbygoogle: { push() { requests.push(current); } },
+    adsbygoogle: { push() { requests.push(current); if (reject) throw new Error("no ad"); } },
   });
   let current;
   function render(name) {
@@ -100,4 +100,19 @@ test('a changing creative releases sticky positioning only while it is too tall'
     if (!scrolls) assert.ok(Number.parseFloat(rail.space) >= 180);
   }
   assert.deepEqual(requests, ['footer', 'sidebar']);
+});
+
+test('a failed ad request does not break the other placement or retry on resize', () => {
+  const { requests, resize } = renderPage(true, true);
+  resize(false);
+  resize(true);
+  assert.deepEqual(requests, ['footer', 'sidebar']);
+});
+
+test('the remote font stylesheet does not block the inline ad requests', async () => {
+  const head = await readFile(new URL('../../src/components/BaseHead.astro', import.meta.url), 'utf8');
+  const font = head.match(/<link[^>]*fonts\.googleapis\.com\/css[^>]*>/)?.[0];
+  assert.ok(font);
+  assert.match(font, /media="print"/);
+  assert.match(font, /onload="[^"]*media='all'/);
 });
