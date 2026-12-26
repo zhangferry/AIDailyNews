@@ -1,7 +1,7 @@
 ---
 import "@fontsource/fira-sans";
 import { ViewTransitions } from 'astro:transitions';
-import { SITE } from "$/config";
+import { ADSENSE_CLIENT, SITE } from "$/config";
 import "../styles/global.css";
 
 export type Props = {
@@ -17,8 +17,7 @@ const { title = SITE.title, description, permalink, image } = Astro.props;
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-<!-- 手动广告位共用的异步加载脚本 -->
-<script is:inline async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1404623154743926" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content={ADSENSE_CLIENT} />
 
 <!-- Google Fonts - Editorial Magazine Style -->
 <link rel="preconnect" href="https://fonts.googleapis.com">

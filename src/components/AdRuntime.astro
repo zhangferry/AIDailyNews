@@ -1,0 +1,97 @@
+<!-- 仅在有广告的内容模板中引入。跨 Astro 导航复用同一份 Google 脚本。 -->
+<script is:inline data-astro-rerun data-ad-runtime>
+  (() => {
+    if (window.publisherAds) return;
+    // 只跳过明确自报身份的爬虫。保留正文、Google 抓取和所有正常浏览器。
+    if (/\b(?:YisouSpider|Bytespider|Baiduspider|meta-webindexer|SERankingBacklinksBot|SemrushBot)\b/i.test(navigator.userAgent)) return;
+
+    const client = document.querySelector('meta[name="google-adsense-account"]').content;
+    const loader = document.createElement("script");
+    loader.async = true;
+    loader.crossOrigin = "anonymous";
+    loader.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + client;
+    let failed = false;
+    loader.addEventListener("error", () => { failed = true; }, { once: true });
+
+    // 固定路径的静态 HEAD 请求供 Cloudflare 汇总，不发送页面地址或用户标识。
+    function count(placement, event) {
+      try {
+        fetch("/ads-metrics/" + placement + "/" + event + ".txt", {
+          method: "HEAD", credentials: "omit", cache: "no-store",
+          referrerPolicy: "no-referrer", keepalive: true, mode: "same-origin",
+        }).catch(() => {});
+      } catch { /* 统计失败不影响广告 */ }
+    }
+
+    function observe(slot) {
+      const placement = slot.dataset.placement;
+      const ins = slot.querySelector("ins.adsbygoogle");
+      if (!ins || navigator.globalPrivacyControl || navigator.doNotTrack === "1") return;
+      const report = event => count(placement, event);
+      report("init");
+      if (failed) { report("load-error"); return; }
+
+      let view, size, status, timer;
+      function finish(event) {
+        clearTimeout(timer);
+        status?.disconnect();
+        loader.removeEventListener("error", onError);
+        if (event) report(event);
+      }
+      function onError() { finish("load-error"); }
+      function check() {
+        const state = ins.getAttribute("data-ad-status");
+        if (state === "filled" || state === "unfilled") finish(state);
+        else if (state === "unfill-optimized") finish("optimized");
+      }
+      document.addEventListener("astro:before-swap", () => {
+        view?.disconnect();
+        size?.disconnect();
+        finish();
+      }, { once: true });
+      loader.addEventListener("error", onError, { once: true });
+      // pending 只是快照，不隐藏、不刷新，继续观察迟到的结果。
+      timer = setTimeout(() => report("pending"), 15000);
+      if (typeof MutationObserver !== "undefined") {
+        status = new MutationObserver(check);
+        status.observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
+      }
+      if (typeof IntersectionObserver !== "undefined") {
+        view = new IntersectionObserver(([entry]) => {
+          if (entry.isIntersecting && entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0) {
+            view.disconnect();
+            report("viewport");
+          }
+        });
+        // 空广告位可能已在首屏，高度从零变为正数时再开始检测交集。
+        if (typeof ResizeObserver !== "undefined" && !ins.offsetHeight) {
+          size = new ResizeObserver(() => {
+            if (!ins.offsetHeight) return;
+            size.disconnect();
+            view.observe(ins);
+          });
+          size.observe(ins);
+        } else {
+          view.observe(ins);
+        }
+      }
+      return () => finish("push-error");
+    }
+
+    function request(slot) {
+      if (slot.dataset.requested) return;
+      slot.dataset.requested = "true";
+      let onPushError;
+      try { onPushError = observe(slot); } catch { /* 诊断能力可选 */ }
+      if (failed) return;
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch (error) {
+        onPushError?.();
+        console.warn("AdSense request failed", error);
+      }
+    }
+    window.publisherAds = { request };
+    document.head.appendChild(loader);
+  })();
+</script>

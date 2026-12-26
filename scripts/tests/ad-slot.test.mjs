@@ -6,6 +6,17 @@ import { runInNewContext } from 'node:vm';
 const component = await readFile(new URL('../../src/components/AdSlot.astro', import.meta.url), 'utf8');
 const [, script] = component.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
 
+const runtimeSource = await readFile(new URL("../../src/components/AdRuntime.astro", import.meta.url), "utf8");
+const [, runtime] = runtimeSource.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
+function loadRuntime(window) {
+  const document = {
+    querySelector: () => ({ content: "ca-pub-1404623154743926" }),
+    createElement: () => new EventTarget(),
+    head: { appendChild() {} },
+  };
+  runInNewContext(runtime, { window, document, navigator: { userAgent: "Chrome", doNotTrack: "1" } });
+}
+
 function renderPage(desktop, reject = false) {
   const events = new EventTarget();
   const media = Object.assign(new EventTarget(), { matches: desktop });
@@ -20,6 +31,7 @@ function renderPage(desktop, reject = false) {
     matchMedia: () => media,
     adsbygoogle: { push() { requests.push(current); if (reject) throw new Error("no ad"); } },
   });
+  loadRuntime(window);
   let current;
   function render(name) {
     const template = { content: {}, replaceWith(content) {

@@ -15,11 +15,12 @@ interface Props {
 }
 
 const { slot, label = "广告", sidebar = false } = Astro.props;
+const placement = (Astro.url.pathname === "/" ? "home" : "article") + (sidebar ? "-sidebar" : "-bottom");
 ---
 
 {
   slot && (
-    <aside class="ad-slot" aria-label="广告" data-sidebar={sidebar || undefined} hidden={sidebar}>
+    <aside data-placement={placement} class="ad-slot" aria-label="广告" data-sidebar={sidebar || undefined} hidden={sidebar}>
       <span class="ad-label">{label}</span>
       <template>
         <ins
@@ -35,16 +36,14 @@ const { slot, label = "广告", sidebar = false } = Astro.props;
         (() => {
           const slot = document.currentScript.closest(".ad-slot");
 
+          if (!window.publisherAds) { slot.hidden = true; return; }
+
           // AdSense 按 DOM 顺序寻找未处理的 ins。仅在需要时挂载，每个位置只请求一次。
           function requestAd() {
             const template = slot.querySelector("template");
             if (!template) return;
             template.replaceWith(template.content);
-            try {
-              (window.adsbygoogle = window.adsbygoogle || []).push({});
-            } catch (error) {
-              console.warn("AdSense request failed", error);
-            }
+            window.publisherAds.request(slot);
           }
 
           if (!slot.hasAttribute("data-sidebar")) {

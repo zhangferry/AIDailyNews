@@ -1,4 +1,5 @@
 ---
+import AdRuntime from "./AdRuntime.astro";
 import type { CollectionEntry } from "astro:content";
 import type { MarkdownHeading } from "astro";
 import Prose from "./Prose.astro";
@@ -22,6 +23,7 @@ const weekday = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", we
 const minutes = Math.max(1, Math.ceil(post.body.replace(/!\[[^\]]*\]\([^)]*\)|\([^)]*\)/g, "").length / 450));
 const title = /^Daily News\s*#/i.test(post.data.title) ? `${dateLabel}简报` : post.data.title;
 ---
+<AdRuntime />
 <section class="brief" aria-labelledby="brief-title">
   <header class="brief-heading">
     <div>
